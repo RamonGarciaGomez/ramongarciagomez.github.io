@@ -1,7 +1,7 @@
 {
-  "name": "ramon-site",
+  "name": "ramongarciagomez.com",
   "type": "module",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -9,13 +9,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro",
-    "strava:auth": "node scripts/strava-auth.cjs"
+    "astro": "astro"
   },
   "dependencies": {
     "@astrojs/mdx": "^5.0.3",
     "@astrojs/rss": "^4.0.18",
     "@astrojs/sitemap": "^3.7.2",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
     "@tailwindcss/vite": "^4.2.2",
     "astro": "^6.1.8",
     "tailwindcss": "^4.2.2"

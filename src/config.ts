@@ -1,18 +1,17 @@
 export const SITE = {
   title: "Ramón Garcia Gomez",
-  description: "Personal site — writing, projects, and occasional experiments.",
+  description: "Ramón Garcia Gomez — San Francisco, CA.",
+  tagline: "",
   author: "Ramón Garcia Gomez",
   url: "https://ramongarciagomez.com",
-  email: "redacted@example.com",
+  email: import.meta.env.PUBLIC_CONTACT_EMAIL ?? "",
   github: "https://github.com/RamonGarciaGomez",
-};
-
-// "Now" data — update these manually whenever things change
-export const NOW = {
+  strava: "https://www.strava.com/athletes/17310346",
+  repo: "https://github.com/RamonGarciaGomez/ramongarciagomez.github.io",
   location: "San Francisco, CA",
-  book: {
-    title: "King: A Life",
-    author: "Jonathan Eig",
-    url: "https://www.goodreads.com/en/book/show/62039291-king",
+  reading: {
+    title: "Under the Banner of Heaven",
+    author: "Jon Krakauer",
+    url: "https://www.goodreads.com/book/show/10847.Under_the_Banner_of_Heaven",
   },
 };

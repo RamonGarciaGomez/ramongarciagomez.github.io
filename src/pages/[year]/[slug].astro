@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatFullDate, getPostYear } from "../../lib/dates";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts", ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: {
+      year: String(getPostYear(post.data.date)),
+      slug: post.id,
+    },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <article class="mb-10">
+    <h1 class="text-2xl font-bold mb-1 dark:text-gray-100">
+      {post.data.title}
+    </h1>
+
+    <p class="font-mono flex items-center text-xs text-neutral-500 mb-6">
+      <span class="grow">{formatFullDate(post.data.date)}</span>
+      {
+        (post.data.link || post.data.repo) && (
+          <span class="flex gap-3">
+            {post.data.link && (
+              <a
+                href={post.data.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-neutral-800 dark:hover:text-neutral-300 transition-colors"
+              >
+                Live ↗
+              </a>
+            )}
+            {post.data.repo && (
+              <a
+                href={post.data.repo}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-neutral-800 dark:hover:text-neutral-300 transition-colors"
+              >
+                Code ↗
+              </a>
+            )}
+          </span>
+        )
+      }
+    </p>
+
+    <div class="prose-rauchg">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
