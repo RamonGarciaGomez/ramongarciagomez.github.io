@@ -20,25 +20,9 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
 
     <div class="prose-rauchg">
       <p>
-        I'm Ramón Garcia Gomez, and I'm originally from San Jose, California.
         I'm planning on using this site as a place to keep track of things I'm
         building and writing across various (often unrelated) interests.
       </p>
-
-      <h2>Currently</h2>
-      <ul>
-        <li>
-          Reading{" "}
-          {SITE.reading.url ? (
-            <a href={SITE.reading.url} target="_blank" rel="noopener noreferrer">
-              <em>{SITE.reading.title}</em>
-            </a>
-          ) : (
-            <em>{SITE.reading.title}</em>
-          )}{" "}
-          by {SITE.reading.author}
-        </li>
-      </ul>
 
       <h2>Links</h2>
       <ul>
