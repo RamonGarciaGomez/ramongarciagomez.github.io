@@ -48,17 +48,6 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
 
         <nav class="text-xs grow justify-end items-center flex gap-1 -mr-2">
           <a
-            href="/about"
-            class:list={[
-              "rounded-xl py-1 px-2 inline-flex items-center transition-colors",
-              currentPath.startsWith("/about")
-                ? "bg-neutral-200 dark:bg-neutral-700"
-                : "hover:bg-neutral-200 dark:hover:bg-neutral-700",
-            ]}
-          >
-            About
-          </a>
-          <a
             href={SITE.github}
             target="_blank"
             rel="noopener noreferrer"

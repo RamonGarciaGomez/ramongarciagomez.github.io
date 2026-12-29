@@ -1,7 +1,10 @@
 ---
+import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config";
 import { formatShortDate, getPostHref, getPostYear } from "../lib/dates";
+import headshot from "../assets/headshot.jpg";
 
 const posts = (await getCollection("posts", ({ data }) => !data.draft)).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
@@ -23,8 +26,25 @@ const rows = posts.map((post) => {
 ---
 
 <BaseLayout>
+  <section class="flex flex-col-reverse sm:flex-row sm:items-center gap-6 mb-10">
+    <p class="text-[0.9375rem] leading-relaxed text-neutral-800 dark:text-neutral-300 flex-1">
+      I'm planning on using this site as a place to keep track of things I'm
+      building and writing across various (often unrelated) interests.
+    </p>
+    <Image
+      src={headshot}
+      alt={SITE.title}
+      width={320}
+      height={320}
+      format="webp"
+      quality={85}
+      decoding="async"
+      class="rounded-full bg-neutral-100 dark:bg-neutral-800 w-32 h-32 sm:w-36 sm:h-36 shrink-0 mx-auto sm:mx-0 object-cover"
+    />
+  </section>
+
   {
-    rows.length > 0 ? (
+    rows.length > 0 && (
       <ul class="text-sm mb-10">
         {rows.map((row) => (
           <li class="group">
@@ -44,10 +64,6 @@ const rows = posts.map((post) => {
           </li>
         ))}
       </ul>
-    ) : (
-      <p class="text-sm text-neutral-500 py-4">
-        Notes and projects coming soon.
-      </p>
     )
   }
 </BaseLayout>
