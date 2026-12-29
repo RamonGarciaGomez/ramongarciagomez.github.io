@@ -1,0 +1,4 @@
+Contact: https://github.com/RamonGarciaGomez/ramongarciagomez.github.io/security/advisories/new
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://www.ramongarciagomez.com/.well-known/security.txt

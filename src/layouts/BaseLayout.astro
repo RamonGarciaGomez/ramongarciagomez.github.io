@@ -5,11 +5,15 @@ import { SITE } from "../config";
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
-const { title, description = SITE.description } = Astro.props;
+const { title, description = SITE.description, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.title}` : SITE.title;
 const currentPath = Astro.url.pathname;
+const normalizedPath = currentPath === "/" ? "/" : currentPath.replace(/\/+$/, "");
+const canonicalUrl = new URL(normalizedPath, SITE.url).toString();
+const ogImageUrl = new URL("/headshot.jpg", SITE.url).toString();
 const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
 ---
 
@@ -20,10 +24,14 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonicalUrl} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(currentPath, SITE.url).toString()} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class="max-w-2xl mx-auto min-h-screen flex flex-col dark:text-gray-100">
@@ -123,14 +131,6 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
       </div>
     </footer>
 
-    <script>
-      document.querySelectorAll<HTMLElement>("[data-email-u][data-email-d]").forEach((el) => {
-        el.addEventListener("click", () => {
-          const u = el.dataset.emailU;
-          const d = el.dataset.emailD;
-          if (u && d) window.location.href = `mailto:${u}@${d}`;
-        });
-      });
-    </script>
+    {emailUser && emailDomain && <script src="/email.js" defer></script>}
   </body>
 </html>

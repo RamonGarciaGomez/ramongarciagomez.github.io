@@ -1,6 +1,8 @@
 ---
+import { Image } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { SITE } from "../config";
+import headshot from "../assets/headshot.jpg";
 
 const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
 ---
@@ -9,11 +11,13 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
   <article class="mb-10">
     <h1 class="text-2xl font-bold mb-1 dark:text-gray-100">About</h1>
 
-    <img
-      src="/headshot.jpg"
+    <Image
+      src={headshot}
       alt={SITE.title}
-      width="640"
-      height="640"
+      width={384}
+      height={384}
+      format="webp"
+      quality={85}
       decoding="async"
       class="rounded-full bg-neutral-100 dark:bg-neutral-800 block mt-3 mb-6 w-44 h-44 sm:w-48 sm:h-48 mx-auto sm:float-right sm:ml-6 sm:mb-6 object-cover"
     />

@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../config";
 import { formatShortDate, getPostHref, getPostYear } from "../lib/dates";
 
 const posts = (await getCollection("posts", ({ data }) => !data.draft)).sort(
@@ -24,14 +23,6 @@ const rows = posts.map((post) => {
 ---
 
 <BaseLayout>
-  {
-    SITE.tagline && (
-      <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">
-        {SITE.tagline}
-      </p>
-    )
-  }
-
   {
     rows.length > 0 ? (
       <ul class="text-sm mb-10">
