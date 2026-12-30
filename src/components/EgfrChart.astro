@@ -1,0 +1,405 @@
+---
+// Interactive eGFR chart (donor "Me" vs recipient "Mom"), broken-axis layout:
+//   left panel  (~38%): pre-op trend, Jan 2025 – Nov 2026 (compressed time)
+//   right panel (~62%): surgery window, Dec 15 – Dec 28, 2026
+// Zero props: drop <EgfrChart /> into any page or MDX post.
+// Interactivity lives in /public/egfr-chart.js (external, CSP-safe: script-src 'self').
+// Without JS the chart still renders fully; points fall back to native <title> tooltips.
+
+type Reading = { date: string; v: number }; // date = YYYY-MM-DD
+
+const me = {
+  pre: [
+    { date: "2025-01-16", v: 116 },
+    { date: "2025-03-10", v: 121 },
+    { date: "2025-04-28", v: 115 },
+    { date: "2026-01-12", v: 123 },
+    { date: "2026-07-28", v: 101 },
+  ],
+  post: [
+    { date: "2026-12-15", v: 116 },
+    { date: "2026-12-16", v: 89 },
+    { date: "2026-12-17", v: 68 },
+    { date: "2026-12-18", v: 65 },
+    { date: "2026-12-24", v: 72 },
+  ],
+};
+const mom = {
+  pre: [
+    { date: "2025-11-19", v: 15 },
+    { date: "2026-03-04", v: 14 },
+    { date: "2026-07-02", v: 12 },
+    { date: "2026-08-03", v: 11 },
+    { date: "2026-08-31", v: 12 },
+    { date: "2026-10-09", v: 11 },
+    { date: "2026-11-03", v: 11 },
+    { date: "2026-11-16", v: 11 },
+  ],
+  post: [
+    { date: "2026-12-15", v: 10 },
+    { date: "2026-12-16", v: 14 },
+    { date: "2026-12-17", v: 51 },
+    { date: "2026-12-18", v: 96 },
+    { date: "2026-12-19", v: 97 },
+    { date: "2026-12-21", v: 99 },
+    { date: "2026-12-24", v: 94 },
+    { date: "2026-12-28", v: 96 },
+  ],
+};
+
+// ---- Geometry (viewBox units) ----
+const W = 660;
+const H = 330;
+const pad = { top: 36, right: 100, bottom: 34, left: 34 };
+const GAP = 18;
+const inner = W - pad.left - pad.right;
+const leftW = Math.round((inner - GAP) * 0.38);
+const L0 = pad.left;
+const L1 = L0 + leftW;
+const R0 = L1 + GAP;
+const R1 = W - pad.right;
+const plotH = H - pad.top - pad.bottom;
+const VMAX = 130;
+
+const DAY = 86400000;
+const t = (s: string) => {
+  const [yy, mm, dd] = s.split("-").map(Number);
+  return Date.UTC(yy, mm - 1, dd) / DAY;
+};
+const PRE0 = t("2025-01-01");
+const PRE1 = t("2026-12-01");
+const POST0 = t("2026-12-15");
+const POST1 = t("2026-12-28");
+
+const r = (n: number) => Math.round(n * 10) / 10;
+const xPre = (s: string) => L0 + ((t(s) - PRE0) / (PRE1 - PRE0)) * (L1 - L0);
+const xPost = (s: string) => R0 + ((t(s) - POST0) / (POST1 - POST0)) * (R1 - R0);
+const y = (v: number) => pad.top + (1 - v / VMAX) * plotH;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmt = (s: string) => {
+  const [yy, mm, dd] = s.split("-").map(Number);
+  return `${MONTHS[mm - 1]} ${dd}, ${yy}`;
+};
+
+type XY = { x: number; y: number; date: string; v: number };
+const toXY = (pts: Reading[], fx: (s: string) => number): XY[] =>
+  pts.map((p) => ({ x: r(fx(p.date)), y: r(y(p.v)), date: p.date, v: p.v }));
+const path = (pts: XY[]) => pts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ");
+
+const series = [
+  { key: "me", name: "Me", role: "donor", pre: toXY(me.pre, xPre), post: toXY(me.post, xPost) },
+  { key: "mom", name: "Mom", role: "recipient", pre: toXY(mom.pre, xPre), post: toXY(mom.post, xPost) },
+];
+
+const yTicks = [0, 30, 60, 90, 120];
+const preTicks = [
+  { date: "2025-01-01", label: "2025", anchor: "start" },
+  { date: "2026-01-01", label: "2026", anchor: "middle" },
+];
+const postTicks = ["15", "16", "17", "18", "20", "22", "24", "26", "28"];
+const xT = r(xPost("2026-12-16"));
+const baseY = r(y(0));
+const gapMid = (L1 + R0) / 2;
+
+const lastMe = series[0].post[series[0].post.length - 1];
+const lastMom = series[1].post[series[1].post.length - 1];
+---
+
+<figure class="egfr not-prose" data-egfr-chart>
+  <p class="egfr-intro">
+    eGFR (estimated glomerular filtration rate) measures how well your kidneys
+    filter waste from your blood—roughly speaking, you can think of it like a
+    percentage of normal kidney function. Above 60 is considered normal; below
+    15 is kidney failure, when dialysis or a transplant becomes necessary.
+  </p>
+
+  <div class="egfr-frame">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="group"
+      aria-label="Line chart of eGFR. Left panel, January 2025 to November 2026: Me stayed between 101 and 123; Mom declined from 15 to 11. Right panel, December 15 to 28, 2026: after the December 16 transplant, Mom rose from 10 to 96 and Me went from 116 to 72."
+      class="egfr-svg"
+    >
+      {/* Panel headers */}
+      <text aria-hidden="true" class="egfr-panel" x={L0} y={14}>2025 – Nov 2026</text>
+      <text aria-hidden="true" class="egfr-panel" x={R1} y={14} text-anchor="end">Dec 15 – 28, 2026</text>
+
+      {/* Grid (per panel) + y labels */}
+      {
+        yTicks.map((v) => (
+          <g aria-hidden="true">
+            <line class="egfr-grid" x1={L0} x2={L1} y1={r(y(v))} y2={r(y(v))} />
+            <line class="egfr-grid" x1={R0} x2={R1} y1={r(y(v))} y2={r(y(v))} />
+            <text class="egfr-axis" x={L0 - 8} y={r(y(v)) + 4} text-anchor="end">{v}</text>
+          </g>
+        ))
+      }
+
+      {/* X labels */}
+      {
+        preTicks.map((tk) => (
+          <g aria-hidden="true">
+            <line class="egfr-tick" x1={r(xPre(tk.date))} x2={r(xPre(tk.date))} y1={baseY} y2={baseY + 4} />
+            <text class="egfr-axis" x={r(xPre(tk.date))} y={H - pad.bottom + 20} text-anchor={tk.anchor}>{tk.label}</text>
+          </g>
+        ))
+      }
+      {
+        postTicks.map((d) => (
+          <text aria-hidden="true" class="egfr-axis" x={r(xPost(`2026-12-${d}`))} y={H - pad.bottom + 20} text-anchor="middle">
+            {d}
+          </text>
+        ))
+      }
+
+      {/* Axis break marks */}
+      <g aria-hidden="true" class="egfr-break">
+        <line x1={r(gapMid - 6)} y1={baseY + 5} x2={r(gapMid - 1)} y2={baseY - 5} />
+        <line x1={r(gapMid + 1)} y1={baseY + 5} x2={r(gapMid + 6)} y2={baseY - 5} />
+      </g>
+
+      {/* Reference lines */}
+      <g aria-hidden="true">
+        <line class="egfr-ref" x1={L0} x2={L1} y1={r(y(60))} y2={r(y(60))} />
+        <line class="egfr-ref" x1={R0} x2={R1} y1={r(y(60))} y2={r(y(60))} />
+        <text class="egfr-ref-label" x={r(xPost("2026-12-19"))} y={r(y(60)) + 16}>Normal &gt; 60</text>
+        <line class="egfr-ref" x1={L0} x2={L1} y1={r(y(15))} y2={r(y(15))} />
+        <line class="egfr-ref" x1={R0} x2={R1} y1={r(y(15))} y2={r(y(15))} />
+        <text class="egfr-ref-label" x={r(xPost("2026-12-19"))} y={r(y(15)) - 7}>Kidney failure &lt; 15</text>
+
+        <line class="egfr-ref egfr-ref-v" x1={xT} x2={xT} y1={pad.top - 8} y2={baseY} />
+        <text class="egfr-ref-label egfr-strong" x={xT} y={pad.top - 14} text-anchor="middle">Transplant</text>
+      </g>
+
+      {/* Lines: pre-op, connector across the break, surgery window */}
+      {
+        series.map((s) => (
+          <g aria-hidden="true">
+            <path class={`egfr-line egfr-line-${s.key}`} d={path(s.pre)} />
+            <path
+              class={`egfr-line egfr-line-${s.key} egfr-connector`}
+              d={path([s.pre[s.pre.length - 1], s.post[0]])}
+            />
+            <path class={`egfr-line egfr-line-${s.key}`} d={path(s.post)} />
+          </g>
+        ))
+      }
+
+      {/* End labels */}
+      <text aria-hidden="true" class="egfr-end egfr-end-me" x={lastMe.x + 9} y={lastMe.y + 4}>
+        Me · {lastMe.v}
+      </text>
+      <text aria-hidden="true" class="egfr-end egfr-end-mom" x={lastMom.x + 9} y={lastMom.y + 4}>
+        Mom · {lastMom.v}
+      </text>
+
+      {/* Points (focusable, tooltip targets), in chronological order per series */}
+      {
+        series.map((s) =>
+          [...s.pre.map((p) => ({ ...p, pre: true })), ...s.post.map((p) => ({ ...p, pre: false }))].map((p) => (
+            <g
+              class={`egfr-pt egfr-pt-${s.key}${p.pre ? " egfr-pt-pre" : ""}`}
+              tabindex="0"
+              role="img"
+              aria-label={`${s.name} (${s.role}), ${fmt(p.date)}: eGFR ${p.v}`}
+              data-name={s.name}
+              data-date={fmt(p.date)}
+              data-value={p.v}
+            >
+              <title>{`${s.name} · ${fmt(p.date)} · eGFR ${p.v}`}</title>
+              <circle class="egfr-hit" cx={p.x} cy={p.y} r={p.pre ? 7 : 11} />
+              <circle class="egfr-dot" cx={p.x} cy={p.y} r={p.pre ? 2.75 : 3.5} />
+            </g>
+          ))
+        )
+      }
+    </svg>
+    <div class="egfr-tip" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <figcaption class="egfr-caption">
+    Left: pre-op readings, Jan 2025 – Nov 2026 (time compressed). Right: the two
+    weeks around the Dec 16, 2026 transplant. Hover, tap, or tab through points
+    for exact readings.
+  </figcaption>
+</figure>
+
+<script is:inline src="/egfr-chart.js" defer></script>
+
+<style>
+  .egfr {
+    margin: 2rem 0;
+    padding: 0;
+  }
+  .egfr-intro {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: #525252;
+  }
+  .egfr-frame {
+    position: relative;
+  }
+  .egfr-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--font-mono);
+    --ink: #171717;
+    --ink-2: #8a8a8a;
+    --muted: #a3a3a3;
+    --grid: #ececec;
+    --bg: #fcfcfc;
+  }
+  .egfr-grid {
+    stroke: var(--grid);
+    stroke-width: 1;
+  }
+  .egfr-tick,
+  .egfr-break line {
+    stroke: var(--muted);
+    stroke-width: 1;
+  }
+  .egfr-axis {
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .egfr-panel {
+    font-size: 11px;
+    fill: var(--ink-2);
+  }
+  .egfr-ref {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .egfr-ref-label {
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .egfr-strong {
+    fill: var(--ink-2);
+  }
+  .egfr-line {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .egfr-line-mom {
+    stroke: var(--ink);
+    stroke-width: 2.25;
+  }
+  .egfr-line-me {
+    stroke: var(--ink-2);
+    stroke-width: 1.75;
+  }
+  .egfr-connector {
+    stroke-width: 1.25;
+    stroke-dasharray: 2 4;
+    opacity: 0.7;
+  }
+  .egfr-end {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .egfr-end-mom {
+    fill: var(--ink);
+  }
+  .egfr-end-me {
+    fill: var(--ink-2);
+  }
+  .egfr-pt {
+    cursor: pointer;
+    outline: none;
+  }
+  .egfr-hit {
+    fill: transparent;
+  }
+  .egfr-dot {
+    stroke: var(--bg);
+    stroke-width: 1.5;
+    transition: r 120ms ease;
+  }
+  .egfr-pt-mom .egfr-dot {
+    fill: var(--ink);
+  }
+  .egfr-pt-me .egfr-dot {
+    fill: var(--ink-2);
+  }
+  .egfr-pt:hover .egfr-dot,
+  .egfr-pt:focus-visible .egfr-dot,
+  .egfr-pt.is-active .egfr-dot {
+    r: 5.5px;
+  }
+  .egfr-pt-pre:hover .egfr-dot,
+  .egfr-pt-pre:focus-visible .egfr-dot,
+  .egfr-pt-pre.is-active .egfr-dot {
+    r: 4.5px;
+  }
+  .egfr-pt:focus-visible .egfr-hit {
+    stroke: var(--ink);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+  }
+  .egfr-tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 12px));
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.375rem;
+    border: 1px solid #e5e5e5;
+    background: #ffffff;
+    color: #171717;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  .egfr-tip[hidden] {
+    display: none;
+  }
+  .egfr-caption {
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: #737373;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .egfr-intro {
+      color: #a3a3a3;
+    }
+    .egfr-svg {
+      --ink: #f3f4f6;
+      --ink-2: #8f8f8f;
+      --muted: #6b6b6b;
+      --grid: #2a2a2a;
+      --bg: #1c1c1c;
+    }
+    .egfr-tip {
+      border-color: #333333;
+      background: #141414;
+      color: #f3f4f6;
+    }
+    .egfr-caption {
+      color: #8a8a8a;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .egfr-axis,
+    .egfr-ref-label,
+    .egfr-panel {
+      font-size: 15px;
+    }
+    .egfr-end {
+      font-size: 19px;
+    }
+  }
+</style>
