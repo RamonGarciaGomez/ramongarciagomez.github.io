@@ -5,15 +5,22 @@ import { SITE } from "../config";
 interface Props {
   title?: string;
   description?: string;
+  ogImage?: string;
   noindex?: boolean;
 }
 
-const { title, description = SITE.description, noindex = false } = Astro.props;
+const {
+  title,
+  description = SITE.description,
+  ogImage,
+  noindex = false,
+} = Astro.props;
 const pageTitle = title ? `${title} — ${SITE.title}` : SITE.title;
 const currentPath = Astro.url.pathname;
 const normalizedPath = currentPath === "/" ? "/" : currentPath.replace(/\/+$/, "");
-const canonicalUrl = new URL(normalizedPath, SITE.url).toString();
-const ogImageUrl = new URL("/headshot.jpg", SITE.url).toString();
+const siteOrigin = Astro.site ?? SITE.url;
+const canonicalUrl = new URL(normalizedPath, siteOrigin).toString();
+const ogImageUrl = new URL(ogImage ?? "/headshot.jpg", siteOrigin).toString();
 const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
 ---
 
@@ -31,7 +38,13 @@ const [emailUser, emailDomain] = SITE.email ? SITE.email.split("@") : ["", ""];
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta name="twitter:card" content="summary" />
+    {ogImage && <meta property="og:image:width" content="1200" />}
+    {ogImage && <meta property="og:image:height" content="630" />}
+    <meta
+      name="twitter:card"
+      content={ogImage ? "summary_large_image" : "summary"}
+    />
+    {ogImage && <meta name="twitter:image" content={ogImageUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class="max-w-2xl mx-auto min-h-screen flex flex-col dark:text-gray-100">

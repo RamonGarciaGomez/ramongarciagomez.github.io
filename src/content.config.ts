@@ -18,6 +18,12 @@ const posts = defineCollection({
     date: z.coerce.date(),
     repo: httpsUrl.optional(),
     link: httpsUrl.optional(),
+    ogImage: z
+      .string()
+      .refine((value) => value.startsWith("/") || value.startsWith("https://"), {
+        message: "ogImage must be a root-relative path or https:// URL",
+      })
+      .optional(),
     draft: z.boolean().default(false),
   }),
 });
